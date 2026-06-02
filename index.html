@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentforce Service Onboarding — MBR</title>
+<style>
+:root{
+  --navy:#032D60;--navy-dark:#0A1628;--navy-mid:#0D1F3C;
+  --blue:#066AFE;--elec:#002775;--cloud:#CFE9FE;
+  --green:#1A7A2E;--red:#C00020;--teal:#00B5E2;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Salesforce Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--cloud);color:var(--navy);padding-top:80px;min-height:100vh}
+
+/* ── Topbar ── */
+.topbar{position:fixed;top:0;left:0;right:0;height:36px;background:var(--navy-dark);display:flex;align-items:center;padding:0 20px;z-index:300;gap:10px}
+.topbar-orgname{font-family:'Salesforce Sans',sans-serif;font-size:11px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;flex:1}
+.topbar-right{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.65)}
+.topbar-heart{color:#E8706A;font-size:15px;line-height:1}
+
+/* ── Tab bar ── */
+.tabbar{position:fixed;top:36px;left:0;right:0;height:44px;background:var(--navy-mid);display:flex;align-items:center;padding:0 20px;z-index:299;border-bottom:1px solid rgba(255,255,255,.08)}
+.tab-btn{padding:0 18px;height:44px;background:transparent;border:none;border-bottom:3px solid transparent;font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);cursor:pointer;text-transform:uppercase;letter-spacing:.07em;transition:color .15s,border-color .15s;display:flex;align-items:center;gap:6px}
+.tab-btn.active{color:var(--white);border-bottom-color:var(--blue)}
+.tab-btn:hover:not(.active){color:rgba(255,255,255,.8)}
+
+/* ── Hero Banner ── */
+.hero{background:linear-gradient(135deg,#010F1F 0%,#021A3A 45%,#0B3A8A 100%);position:relative;padding:28px 32px 26px;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-80px;right:-80px;width:400px;height:400px;background:radial-gradient(circle,rgba(6,106,254,.38) 0%,transparent 68%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-40px;left:30%;width:260px;height:260px;background:radial-gradient(circle,rgba(0,181,226,.1) 0%,transparent 70%);pointer-events:none}
+.hero-eyebrow{font-family:'Salesforce Sans',sans-serif;font-size:11px;font-weight:600;color:var(--teal);text-transform:uppercase;letter-spacing:.13em;margin-bottom:7px}
+.hero-title{font-family:'Avant Garde For Salesforce Demi','Century Gothic','Trebuchet MS',sans-serif;font-size:30px;font-weight:700;color:var(--white);margin-bottom:7px;line-height:1.15}
+.hero-sub{font-size:13px;color:rgba(255,255,255,.55);line-height:1.4}
+
+/* ── Content ── */
+.content{padding:20px 28px 56px}
+.section-heading{font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:14px;font-weight:700;color:var(--navy);margin-bottom:14px}
+
+/* ── KPI Grid ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.span-3{grid-column:span 3}
+.span-2{grid-column:span 2}
+
+/* ── KPI Card ── */
+.kpi-card{background:var(--white);border-radius:8px;border:1px solid #D8E4EF;padding:18px 20px 16px;cursor:pointer;transition:box-shadow .2s,transform .15s;box-shadow:0 1px 3px rgba(3,45,96,.07)}
+.kpi-card:hover{box-shadow:0 5px 20px rgba(3,45,96,.14);transform:translateY(-2px)}
+.kpi-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.kpi-label{font-size:12px;color:#5d6875;margin-bottom:5px;font-weight:400}
+.kpi-value{font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:44px;font-weight:700;line-height:1;margin-bottom:5px}
+.kpi-value.good{color:var(--green)}
+.kpi-value.bad{color:var(--red)}
+.kpi-value.neutral{color:var(--navy)}
+.kpi-meta{font-size:11px;color:#8a95a3}
+.kpi-hint{font-size:10px;color:#c4cdd6;margin-top:9px;letter-spacing:.03em}
+
+/* ── Insight pill ── */
+.kpi-insight{display:inline-flex;align-items:center;gap:4px;margin-top:9px;border-radius:20px;padding:3px 9px 3px 8px;font-size:11px;font-weight:700;line-height:1.4;color:var(--white);background:var(--green)}
+.kpi-insight.bad{background:var(--red)}
+.kpi-insight.neutral{background:rgba(93,104,117,.12);color:#3d4f60;border:1px solid rgba(93,104,117,.25)}
+.kpi-insight.amber{background:#A56200;color:var(--white)}
+.kpi-insight.improving{background:#5d6875;color:var(--white)}
+
+/* ── Modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(3,45,96,.52);z-index:500;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--white);border-radius:12px;width:100%;max-width:800px;max-height:92vh;overflow-y:auto;padding:32px 36px 28px;position:relative;box-shadow:0 20px 60px rgba(3,45,96,.34)}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:26px;cursor:pointer;color:#a0adb8;line-height:1;padding:4px 8px;border-radius:4px;transition:color .15s,background .15s}
+.modal-close:hover{color:var(--navy);background:#f0f4f8}
+.modal-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#5d6875;margin-bottom:5px}
+.modal-value{font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:62px;font-weight:700;line-height:1}
+.modal-meta{font-size:13px;color:#8a95a3;margin-top:4px;margin-bottom:22px}
+.chart-wrap{position:relative;border:1px solid #e8edf2;border-radius:8px;padding:8px;background:#fafcff;margin-bottom:20px}
+.chart-wrap svg{display:block;width:100%;height:auto}
+.notes-label{font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#5d6875;margin-bottom:7px}
+.notes-ta{width:100%;min-height:72px;border:1.5px solid #d0d9e3;border-radius:6px;padding:9px 12px;font-family:'Salesforce Sans',sans-serif;font-size:13px;color:var(--navy);resize:vertical;outline:none;transition:border-color .15s}
+.notes-ta:focus{border-color:var(--blue)}
+
+/* ── Inflow sources donut ── */
+.sources-wrap{display:flex;align-items:center;gap:28px;margin-bottom:20px;padding:16px 18px;background:#fafcff;border:1px solid #e8edf2;border-radius:8px}
+.sources-donut{flex-shrink:0}
+.sources-legend{flex:1}
+.sources-row{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.sources-row:last-child{margin-bottom:0}
+.sources-swatch{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.sources-lbl{font-size:12px;color:#5d6875;flex:1}
+.sources-pct{font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:13px;font-weight:700;color:var(--navy)}
+.sources-insight{display:flex;align-items:flex-start;gap:9px;background:#FFF8E7;border-left:4px solid #F4A030;border-radius:6px;padding:10px 14px;margin-bottom:18px;font-size:12px;color:#5d4a00;line-height:1.5}
+.sources-insight-icon{font-size:15px;flex-shrink:0;margin-top:1px}
+
+/* ── TAM insight block ── */
+.tam-insight{display:flex;align-items:flex-start;gap:10px;background:#EEF4FF;border-left:4px solid var(--blue);border-radius:6px;padding:12px 15px;margin-bottom:20px;font-size:12px;color:#1a2a4a;line-height:1.6}
+.tam-insight-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.tam-insight strong{color:var(--navy)}
+
+/* ── May Highlights ── */
+.highlights{margin-top:28px}
+.highlights-heading{font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:14px;font-weight:700;color:var(--navy);margin-bottom:14px}
+.highlights-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.highlight-card{background:var(--white);border-radius:8px;border:1px solid #D8E4EF;padding:18px 20px;box-shadow:0 1px 3px rgba(3,45,96,.07);display:flex;gap:14px;align-items:flex-start}
+.highlight-icon{font-size:22px;line-height:1;flex-shrink:0;margin-top:2px}
+.highlight-body{}
+.highlight-title{font-family:'Avant Garde For Salesforce Demi','Century Gothic',sans-serif;font-size:12px;font-weight:700;color:var(--navy);margin-bottom:5px}
+.highlight-desc{font-size:12px;color:#5d6875;line-height:1.5}
+.highlight-desc strong{color:var(--navy);font-weight:600}
+
+/* ── Footer ── */
+.footer{text-align:center;padding:24px 28px 32px;font-size:11px;color:#8a95a3;letter-spacing:.04em;border-top:1px solid #D8E4EF;margin-top:8px}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#c0cbd8;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ═══ TOPBAR ═══ -->
+<header class="topbar">
+  <svg width="26" height="26" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+    <circle cx="22" cy="17" r="13" fill="#F4A030"/>
+    <ellipse cx="22" cy="17" rx="9" ry="8" fill="#1558C8"/>
+    <ellipse cx="22" cy="16.5" rx="7.2" ry="6.2" fill="#3080E8"/>
+    <ellipse cx="19.5" cy="14.5" rx="2.8" ry="1.8" fill="rgba(255,255,255,.22)"/>
+    <ellipse cx="22" cy="33" rx="7.5" ry="5.5" fill="#F4A030"/>
+    <rect x="19" y="28" width="6" height="5" rx="2.5" fill="#F4A030"/>
+    <path d="M29 30 Q37 26 37 20 Q37 36 26 40 Q27.5 36 29 30Z" fill="#F4A030"/>
+    <circle cx="5" cy="7" r="1.2" fill="white" opacity=".7"/>
+    <circle cx="39" cy="9" r="1" fill="white" opacity=".7"/>
+    <line x1="22" y1="4" x2="22" y2="8" stroke="#F4A030" stroke-width="2"/>
+    <circle cx="22" cy="3" r="2" fill="#FF6B35"/>
+  </svg>
+  <div class="topbar-orgname">Agentforce Service Onboarding</div>
+  <div class="topbar-right">
+    <span class="topbar-heart">♥</span>
+    <span>June 1, 2026</span>
+  </div>
+</header>
+
+<!-- ═══ TAB BAR ═══ -->
+<nav class="tabbar">
+  <button class="tab-btn active">🏢 Business Metrics</button>
+</nav>
+
+<!-- ═══ HERO BANNER ═══ -->
+<div class="hero">
+  <div class="hero-eyebrow">Monthly Business Review · May 2026</div>
+  <div class="hero-title">Agentforce Service Onboarding</div>
+  <div class="hero-sub">Click any metric card to expand trend data and notes.</div>
+</div>
+
+<!-- ═══ MAIN CONTENT ═══ -->
+<main class="content">
+  <div class="section-heading">Key Performance Indicators</div>
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <!-- ═══ MAY HIGHLIGHTS ═══ -->
+  <div class="highlights">
+    <div class="highlights-heading">May 2026 Highlights</div>
+    <div class="highlights-grid">
+
+      <div class="highlight-card">
+        <div class="highlight-icon">🤝</div>
+        <div class="highlight-body">
+          <div class="highlight-title">Cross-Training Pilot Launched</div>
+          <div class="highlight-desc">AMER Onboarding Specialists launched a new <strong>cross-training pilot</strong> in collaboration with AMER Success Guides.</div>
+        </div>
+      </div>
+
+      <div class="highlight-card">
+        <div class="highlight-icon">📣</div>
+        <div class="highlight-body">
+          <div class="highlight-title">Proactive Outreach Campaign Support</div>
+          <div class="highlight-desc">Onboarding team is supporting the Proactive Outreach campaign run by Service Cloud Support Engineers — <strong>44 engagements closed</strong> so far, primarily from FY26 TAM.</div>
+        </div>
+      </div>
+
+      <div class="highlight-card">
+        <div class="highlight-icon">⚡</div>
+        <div class="highlight-body">
+          <div class="highlight-title">Omnichannel Routing Go-Live</div>
+          <div class="highlight-desc">Onboarding Specialists went live with <strong>Omnichannel routing</strong> in late May.</div>
+        </div>
+      </div>
+
+      <div class="highlight-card">
+        <div class="highlight-icon">🌱</div>
+        <div class="highlight-body">
+          <div class="highlight-title">Two New Specialists Onboard</div>
+          <div class="highlight-desc">Two new Onboarding Specialists joined the team — <strong>1 in Chicago</strong> and <strong>1 in Bangalore</strong> — and are currently ramping.</div>
+        </div>
+      </div>
+
+      <div class="highlight-card">
+        <div class="highlight-icon">🌍</div>
+        <div class="highlight-body">
+          <div class="highlight-title">World Tour Frankfurt</div>
+          <div class="highlight-desc"><strong>Daniel Schulreich</strong> represented Onboarding at World Tour Frankfurt and co-presented a session on <strong>Premier Success</strong>.</div>
+        </div>
+      </div>
+
+      <div class="highlight-card">
+        <div class="highlight-icon">🤖</div>
+        <div class="highlight-body">
+          <div class="highlight-title">AI Efficiency Experiments</div>
+          <div class="highlight-desc">Experimenting with <strong>Claude</strong>, <strong>Slackbot</strong>, and <strong>Notebook LM</strong> to improve onboarding efficiency.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">Agentforce Service Onboarding &nbsp;·&nbsp; Monthly Business Review &nbsp;·&nbsp; May 2026 &nbsp;·&nbsp; Confidential</div>
+</main>
+
+<!-- ═══ MODAL ═══ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" onclick="closeModal(null)" aria-label="Close">×</button>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-value" id="modal-value"></div>
+    <div class="modal-meta" id="modal-meta"></div>
+    <div class="chart-wrap"><svg id="modal-chart" viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="modal-sources"></div>
+    <div class="notes-label">Notes</div>
+    <textarea class="notes-ta" id="modal-notes" placeholder="Add context, observations, or action items…"></textarea>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   METRICS — update current values + TTM arrays each month
+   TTM order: Feb 2026 · Mar · Apr · May 2026
+   Targets: CSAT ≥ 4.7  |  TTR ≤ 28 days  |  Coverage ≥ 30%
+═══════════════════════════════════════════════════════════════ */
+const METRICS = {
+  csat: {
+    label: 'CSAT',
+    desc:  'Customer Satisfaction (closed date)',
+    current: 4.78,
+    target: 4.7, targetDir: 'gte', targetLabel: 'Target ≥ 4.7',
+    insight: '▲ Above Target',
+    ttm: [4.87, 4.8, 4.6, 4.78],
+    fmt:     v => v.toFixed(2),
+    fmtAxis: v => v.toFixed(1)
+  },
+  coverage: {
+    label: 'Onboarding Coverage YTD',
+    desc:  'Customers with active onboarding engagement',
+    current: 5,
+    target: 30, targetDir: 'gte', targetLabel: 'Target ≥ 30%',
+    insight: '◆ Jan TAM included: coverage grows to 9%',
+    insightForce: 'good',
+    noChart: true,
+    ttm: [5, 5, 5, 5],
+    fmt:     v => v.toFixed(0) + '%',
+    fmtAxis: v => v.toFixed(0) + '%',
+    tamInsight: 'TAM is a lagging metric — accounts purchased at month-end roll into that month\'s TAM, but onboarding occurs the following month. For example, accounts closed at the end of May are just beginning to onboard now. When scoped to accounts added to the TAM in January (those actually onboarding in FY27), TAM coverage is <strong>9%</strong>.'
+  },
+  tta: {
+    label: 'Time to Assign',
+    desc:  'Days from open date to assignment',
+    current: 0.5,
+    target: 1, targetDir: 'lte', targetLabel: 'Target < 1d',
+    insight: '▲ Below Target',
+    ttm: [0.4, 0.2, 0.3, 0.5],
+    fmt:     v => v.toFixed(1) + 'd',
+    fmtAxis: v => v.toFixed(1) + 'd'
+  },
+  tto: {
+    label: 'Time to First Outreach',
+    desc:  'Days to complete first outreach',
+    current: 1.2,
+    target: 2, targetDir: 'lte', targetLabel: 'Target < 2d',
+    insight: '▲ Below Target',
+    ttm: [1.4, 0.4, 0.9, 1.2],
+    fmt:     v => v.toFixed(1) + 'd',
+    fmtAxis: v => v.toFixed(1) + 'd'
+  },
+  ttr: {
+    label: 'Time to Resolution',
+    desc:  'Days open → close (closed cases only, by closed date)',
+    current: 29.1,
+    target: 28, targetDir: 'lte', targetLabel: 'Target ≤ 28d',
+    insight: '▼ Small decrease from April (30d)',
+    ttrInsight: 'Most onboarding cases are requested by AEs/CSMs or sourced through Proactive Outreach, which means customers can often be initially unresponsive or feel no urgency to begin onboarding. Onboarding Specialists work hard to give customers flexibility in scheduling in order to deliver a successful experience. This creates an ongoing balancing act — keeping TTR below the <strong>28-day target</strong> while maintaining cancellations as low as possible.',
+    ttm: [26.4, 27.4, 30, 29.1],
+    fmt:     v => v.toFixed(1) + 'd',
+    fmtAxis: v => v.toFixed(0) + 'd'
+  },
+  inflow: {
+    label: 'Inflow',
+    desc:  'Cases opened (by open date)',
+    current: 90,
+    target: null, targetDir: null, targetLabel: null,
+    ttm: [76, 71, 112, 90],
+    fmt:     v => Math.round(v) + '',
+    fmtAxis: v => Math.round(v) + '',
+    sources: [
+      { label: 'AE / CSM',                        pct: 55, color: '#032D60' },
+      { label: 'Support / Onboarding (Proactive)', pct: 42, color: '#066AFE' },
+      { label: 'Help Button',                      pct:  3, color: '#93C5FD' }
+    ],
+    sourceInsight: 'Since most cases are opened by AEs, the majority of inflow does not fall within the Service Cloud Onboarding TAM.',
+    insight: '◆ 30+ cases via Proactive Outreach campaign'
+  },
+  closures: {
+    label: 'Closures',
+    desc:  'Cases closed (by closed date)',
+    current: 74,
+    target: null, targetDir: null, targetLabel: null,
+    insight: '▲ +32.1% since Feb',
+    ttm: [56, 57, 64, 74],
+    fmt:     v => Math.round(v) + '',
+    fmtAxis: v => Math.round(v) + ''
+  },
+  cancellation: {
+    label: 'Cancellation Rate',
+    desc:  'Canceled ÷ Inflow (by open date)',
+    current: 25.3,
+    target: 10, targetDir: 'lte', targetLabel: 'Target ≤ 10%',
+    insight: '↑ Growing — driven by TTR focus',
+    insightForce: 'improving',
+    ttm: [18.8, 23, 22, 25.3],
+    cancellationInsight: 'Cancellations have been growing due to increased focus on reducing TTR. The majority of cases are not opened by customers themselves — most are created by AEs/CSMs or through Proactive Outreach — meaning many customers are simply not ready to engage when onboarding begins. Onboarding Specialists are navigating this carefully, balancing responsiveness with the risk of premature closure.',
+    fmt:     v => v.toFixed(1) + '%',
+    fmtAxis: v => v.toFixed(1) + '%'
+  }
+};
+
+/* ─── layout config ─── */
+const GRID = [
+  { id: 'csat',         span: 3 },
+  { id: 'coverage',     span: 3 },
+  { id: 'tta',          span: 2 },
+  { id: 'tto',          span: 2 },
+  { id: 'ttr',          span: 2 },
+  { id: 'inflow',       span: 2 },
+  { id: 'closures',     span: 2 },
+  { id: 'cancellation', span: 2 }
+];
+
+const MONTHS = ['Feb','Mar','Apr','May'];
+
+/* ─── state ─── */
+const savedNotes = {};
+let openId = null;
+
+/* ─── helpers ─── */
+function sentiment(m) {
+  if (!m.target || !m.targetDir) return 'neutral';
+  return (m.targetDir === 'gte' ? m.current >= m.target : m.current <= m.target) ? 'good' : 'bad';
+}
+
+/* ─── KPI grid ─── */
+function buildGrid() {
+  const grid = document.getElementById('kpi-grid');
+  GRID.forEach(({ id, span }) => {
+    const m = METRICS[id];
+    const cls = sentiment(m);
+    const card = document.createElement('div');
+    card.className = `kpi-card span-${span}`;
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', `${m.label} — click for detail`);
+
+    let insightHtml = '';
+    if (m.insight) {
+      const forced = m.insightForce === 'good' ? '' : m.insightForce === 'improving' ? ' improving' : null;
+      const chipCls = forced !== null ? forced : m.ttrInsight ? ' improving' : cls === 'good' ? '' : cls === 'bad' ? ' bad' : ' neutral';
+      insightHtml = `<div class="kpi-insight${chipCls}">${m.insight}</div>`;
+    } else {
+      insightHtml = `<div class="kpi-hint">↗ Click for trend &amp; notes</div>`;
+    }
+
+    card.innerHTML =
+      `<div class="kpi-label">${m.label}</div>` +
+      `<div class="kpi-value ${cls}">${m.fmt(m.current)}</div>` +
+      `<div class="kpi-meta">${m.targetLabel || m.desc}</div>` +
+      insightHtml;
+
+    card.addEventListener('click', () => openModal(id));
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openModal(id); });
+    grid.appendChild(card);
+  });
+}
+
+/* ─── modal ─── */
+function openModal(id) {
+  const m = METRICS[id];
+  const cls = sentiment(m);
+  openId = id;
+
+  document.getElementById('modal-title').textContent = m.label;
+
+  const valEl = document.getElementById('modal-value');
+  valEl.textContent = m.fmt(m.current);
+  valEl.className = `modal-value ${cls}`;
+
+  const metaEl = document.getElementById('modal-meta');
+  metaEl.textContent = m.targetLabel ? `${m.targetLabel}  ·  ${m.desc}` : m.desc;
+
+  document.getElementById('modal-notes').value = savedNotes[id] || '';
+
+  const chartWrap = document.querySelector('.chart-wrap');
+  if (m.noChart) {
+    chartWrap.style.display = 'none';
+  } else {
+    chartWrap.style.display = '';
+    renderChart(document.getElementById('modal-chart'), m);
+  }
+
+  const srcEl = document.getElementById('modal-sources');
+  if (m.tamInsight) {
+    srcEl.innerHTML = `<div class="tam-insight"><span class="tam-insight-icon">📊</span><div>${m.tamInsight}</div></div>`;
+  } else if (m.ttrInsight) {
+    srcEl.innerHTML = `<div class="tam-insight"><span class="tam-insight-icon">⚖️</span><div>${m.ttrInsight}</div></div>`;
+  } else if (m.cancellationInsight) {
+    srcEl.innerHTML = `<div class="tam-insight"><span class="tam-insight-icon">⚠️</span><div>${m.cancellationInsight}</div></div>`;
+  } else if (m.sources) {
+    const legendRows = m.sources.map(s => `
+      <div class="sources-row">
+        <div class="sources-swatch" style="background:${s.color}"></div>
+        <div class="sources-lbl">${s.label}</div>
+        <div class="sources-pct">${s.pct}%</div>
+      </div>`).join('');
+    srcEl.innerHTML = `
+      <div class="sources-insight"><span class="sources-insight-icon">💡</span>${m.sourceInsight}</div>
+      <div class="sources-wrap">
+        <div class="sources-donut">${renderDonut(m.sources)}</div>
+        <div class="sources-legend">${legendRows}</div>
+      </div>`;
+  } else {
+    srcEl.innerHTML = '';
+  }
+
+
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('modal').focus();
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  if (openId) savedNotes[openId] = document.getElementById('modal-notes').value;
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  openId = null;
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(null); });
+
+/* ─── Donut chart ─── */
+function renderDonut(sources) {
+  const R = 70, r = 42, cx = 80, cy = 80, size = 160;
+  let angle = -Math.PI / 2;
+  let slices = '';
+  sources.forEach(s => {
+    const sweep = (s.pct / 100) * 2 * Math.PI;
+    const x1 = cx + R * Math.cos(angle), y1 = cy + R * Math.sin(angle);
+    angle += sweep;
+    const x2 = cx + R * Math.cos(angle), y2 = cy + R * Math.sin(angle);
+    const xi1 = cx + r * Math.cos(angle - sweep), yi1 = cy + r * Math.sin(angle - sweep);
+    const xi2 = cx + r * Math.cos(angle), yi2 = cy + r * Math.sin(angle);
+    const lg = sweep > Math.PI ? 1 : 0;
+    slices += `<path d="M ${f(x1)} ${f(y1)} A ${R} ${R} 0 ${lg} 1 ${f(x2)} ${f(y2)} L ${f(xi2)} ${f(yi2)} A ${r} ${r} 0 ${lg} 0 ${f(xi1)} ${f(yi1)} Z" fill="${s.color}" stroke="white" stroke-width="2"/>`;
+  });
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">${slices}</svg>`;
+}
+
+/* ─── SVG chart ─── */
+function renderChart(svg, m) {
+  const W = 700, H = 230, pl = 56, pr = 60, pt = 20, pb = 40;
+  const pW = W - pl - pr, pH = H - pt - pb;
+  const data = m.ttm;
+
+  const realVals = data.filter(v => v != null);
+  const allVals  = m.target != null ? [...realVals, m.target] : [...realVals];
+  if (allVals.length === 0) { svg.innerHTML = `<text x="350" y="115" text-anchor="middle" font-size="13" fill="#8A95A3" font-family="sans-serif">No data yet</text>`; return; }
+
+  const rawMin = Math.min(...allVals), rawMax = Math.max(...allVals);
+  const pad = Math.max((rawMax - rawMin) * 0.2, rawMax * 0.06, 0.5);
+  const minV = rawMin - pad, maxV = rawMax + pad;
+
+  const last = data.length - 1;
+  const xOf = i => pl + (last > 0 ? (i / last) * pW : pW / 2);
+  const yOf = v => pt + pH - ((v - minV) / (maxV - minV)) * pH;
+
+  let h = '';
+
+  /* grid + y-axis */
+  for (let i = 0; i <= 4; i++) {
+    const gv = maxV - (i / 4) * (maxV - minV);
+    const gy = yOf(gv);
+    h += `<line x1="${pl}" x2="${W - pr}" y1="${f(gy)}" y2="${f(gy)}" stroke="#E8EDF2" stroke-width="1"/>`;
+    h += `<text x="${pl - 8}" y="${f(gy + 4)}" text-anchor="end" font-size="10" fill="#8A95A3" font-family="sans-serif">${m.fmtAxis(gv)}</text>`;
+  }
+
+  /* x-axis labels */
+  MONTHS.forEach((mo, i) => {
+    h += `<text x="${f(xOf(i))}" y="${H - pb + 17}" text-anchor="middle" font-size="10" fill="#8A95A3" font-family="sans-serif">${mo}</text>`;
+  });
+
+  /* target dashed line */
+  if (m.target != null) {
+    const ty = yOf(m.target);
+    h += `<line x1="${pl}" x2="${W - pr}" y1="${f(ty)}" y2="${f(ty)}" stroke="#8A95A3" stroke-width="1.5" stroke-dasharray="7 4"/>`;
+    h += `<text x="${W - pr + 8}" y="${f(ty + 4)}" font-size="10" fill="#8A95A3" font-family="sans-serif">Target</text>`;
+  }
+
+  /* line — lift pen on null gaps, area fill under real segments */
+  let lp = '', areaSegs = [], segBuf = [];
+  data.forEach((v, i) => {
+    if (v == null) {
+      if (segBuf.length) { areaSegs.push([...segBuf]); segBuf = []; }
+      return;
+    }
+    const prev = i > 0 ? data[i - 1] : null;
+    lp += (prev == null ? `M ${f(xOf(i))} ${f(yOf(v))}` : `L ${f(xOf(i))} ${f(yOf(v))}`) + ' ';
+    segBuf.push(i);
+  });
+  if (segBuf.length) areaSegs.push([...segBuf]);
+  areaSegs.forEach(seg => {
+    const top = seg.map(i => `${f(xOf(i))},${f(yOf(data[i]))}`).join(' ');
+    const bot = `${f(xOf(seg[seg.length-1]))},${f(pt+pH)} ${f(xOf(seg[0]))},${f(pt+pH)}`;
+    h += `<polygon points="${top} ${bot}" fill="#002775" opacity=".07"/>`;
+  });
+  if (lp) h += `<path d="${lp.trim()}" stroke="#002775" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  /* dots + hit targets — real values only */
+  data.forEach((v, i) => {
+    if (v == null) return;
+    const cx = f(xOf(i)), cy = f(yOf(v));
+    h += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#002775" stroke="white" stroke-width="2.5"/>`;
+    h += `<circle cx="${cx}" cy="${cy}" r="15" fill="transparent" class="hit" data-i="${i}" data-v="${v}" style="cursor:pointer"/>`;
+  });
+
+  /* tooltip */
+  h += `<g class="tt" opacity="0" pointer-events="none">
+    <rect class="tt-bg" rx="5" fill="#032D60"/>
+    <text class="tt-txt" fill="white" font-size="12" font-family="sans-serif" font-weight="600"/>
+    <polygon class="tt-arr" fill="#032D60"/>
+  </g>`;
+
+  svg.innerHTML = h;
+
+  const ttG   = svg.querySelector('.tt');
+  const ttBg  = svg.querySelector('.tt-bg');
+  const ttTxt = svg.querySelector('.tt-txt');
+  const ttArr = svg.querySelector('.tt-arr');
+
+  svg.querySelectorAll('.hit').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      const i = +el.dataset.i, v = +el.dataset.v;
+      ttTxt.textContent = `${MONTHS[i]}: ${m.fmt(v)}`;
+      ttG.setAttribute('opacity', '1');
+      try {
+        const tb  = ttTxt.getBBox();
+        const bw  = tb.width + 22, bh = 28;
+        const dx  = xOf(i), dy = yOf(v);
+        let   bx  = dx - bw / 2;
+        bx = Math.max(pl, Math.min(W - pr - bw - 2, bx));
+        const above = dy - bh - 13;
+        const by    = above >= pt ? above : dy + 13;
+        const isUp  = above >= pt;
+        ttBg.setAttribute('x', bx);     ttBg.setAttribute('y', by);
+        ttBg.setAttribute('width', bw); ttBg.setAttribute('height', bh);
+        ttTxt.setAttribute('x', bx + 11); ttTxt.setAttribute('y', by + 18.5);
+        const ax = Math.min(Math.max(dx, bx + 9), bx + bw - 9);
+        ttArr.setAttribute('points', isUp
+          ? `${ax-5},${by+bh} ${ax+5},${by+bh} ${ax},${by+bh+7}`
+          : `${ax-5},${by} ${ax+5},${by} ${ax},${by-7}`);
+      } catch (_) {}
+    });
+    el.addEventListener('mouseleave', () => ttG.setAttribute('opacity', '0'));
+  });
+}
+
+function f(n) { return (+n).toFixed(2); }
+
+/* ─── init ─── */
+buildGrid();
+</script>
+</body>
+</html>
